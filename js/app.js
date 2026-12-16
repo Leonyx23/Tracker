@@ -130,23 +130,26 @@ function renderToday() {
   const label = sel === t ? 'Heute' : sel === L.addDays(t, -1) ? 'Gestern' : `${WD[L.weekday(sel)]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
 
   let week = '';
+  const ratios = Array.from({ length: 7 }, (_, i) => { const k = L.addDays(start, i); return k > t ? null : dayRatio(k); });
   for (let i = 0; i < 7; i++) {
     const k = L.addDays(start, i);
-    const r = k > t ? null : dayRatio(k);
+    const r = ratios[i];
     const dd = L.parseKey(k);
-    week += `<button class="day ${k > t ? 'future' : ''}" data-act="day" data-k="${k}" aria-pressed="${k === sel}" ${k > t ? 'disabled' : ''}
+    const full = r === 1;
+    // Kette: zwei volle Tage nebeneinander werden verbunden
+    const link = full && i < 6 && ratios[i + 1] === 1;
+    week += `<button class="day ${k > t ? 'future' : ''} ${full ? 'full' : ''} ${link ? 'link' : ''}" data-act="day" data-k="${k}" aria-pressed="${k === sel}" ${k > t ? 'disabled' : ''}
       aria-label="${WD[i]} ${dd.getDate()}.${r != null ? `, ${Math.round(r * 100)} % erledigt` : ''}">
-      ${WD[i]}<span class="mini-ring">${ring(r ?? 0, r === 1 ? 'var(--done)' : 'var(--primary)', 30, 3)}<b>${dd.getDate()}</b></span></button>`;
+      <span class="wd">${WD[i]}</span><span class="mini-ring">${ring(r ?? 0, full ? 'var(--done)' : 'var(--text-2)', 32, 3)}<b>${dd.getDate()}</b></span></button>`;
   }
 
   const hs = habits();
   if (!hs.length) {
     return header(label, dateLine(sel), `<button class="icon-btn" data-act="new" aria-label="Neue Gewohnheit">${icon('plus')}</button>`) +
       `<div class="week">${week}</div>
-      <div class="empty">${icon('sparkles')}<h2>Fang klein an</h2>
-      <p>Lege deine erste Gewohnheit an – oder lade ein paar Beispiele, um alles auszuprobieren.</p>
-      <div class="row"><button class="btn" data-act="new">Gewohnheit anlegen</button></div>
-      <p style="margin-top:12px"><button class="btn ghost" data-act="samples">Beispiele laden</button></p></div>`;
+      <div class="empty"><h2>Noch keine Gewohnheiten</h2>
+      <p>Fang mit einer an, die du heute schon schaffst – ein Glas Wasser, zehn Minuten lesen. Oder lade Beispiele zum Ausprobieren.</p>
+      <div class="row"><button class="btn" data-act="new">Gewohnheit anlegen</button><button class="btn ghost" data-act="samples">Beispiele laden</button></div></div>`;
   }
 
   const visible = hs.filter((h) => L.isDue(h, sel, state.logs) || L.getLog(state.logs, h.id, sel) || state.timers[h.id]?.day === sel);
@@ -170,8 +173,8 @@ function renderToday() {
 
   return header(label, dateLine(sel), `<span class="row" style="flex:none"><button class="icon-btn" data-act="legend" aria-label="Symbole erklärt">${icon('help')}</button><button class="icon-btn" data-act="today" aria-label="Zu heute springen">${icon('today')}</button></span>`) +
     `<div class="week">${week}</div>
-    <div class="summary" role="status"><div class="bar"><i style="width:${ratio * 100}%"></i></div><span>${doneN} von ${visible.length}</span></div>
-    ${visible.length && doneN === visible.length ? `<p class="allgood">${icon('check')} Alles erledigt. Stark!</p>` : ''}
+    <div class="summary" role="status"><div class="bar"><i style="transform:scaleX(${ratio})"></i></div><span>${doneN} von ${visible.length}</span></div>
+    ${visible.length && doneN === visible.length ? `<p class="allgood">${icon('check')} Alles erledigt für heute</p>` : ''}
     ${list}${later}`;
 }
 
@@ -214,7 +217,7 @@ function renderStats() {
   for (let i = 6; i >= 0; i--) {
     const k = L.addDays(t, -i);
     const r = dayRatio(k) ?? 0;
-    bars += `<div class="b ${i === 0 ? 'today' : ''}"><i style="height:${Math.max(3, Math.round(r * 110))}px"></i><span>${WD[L.weekday(k)]}</span></div>`;
+    bars += `<div class="b ${i === 0 ? 'today' : ''}"><em>${Math.round(r * 100)}</em><i style="height:${Math.max(4, Math.round(r * 112))}px"></i><span>${WD[L.weekday(k)]}</span></div>`;
   }
   const rate = (from) => {
     const vals = hs.map((h) => L.completionRate(h, state.logs, from, t)).filter((v) => v != null);
@@ -222,19 +225,23 @@ function renderStats() {
   };
   const r7 = rate(L.addDays(t, -6));
   const r30 = rate(L.addDays(t, -29));
+  const prevVals = hs.map((h) => L.completionRate(h, state.logs, L.addDays(t, -59), L.addDays(t, -30))).filter((v) => v != null);
+  const rPrev = prevVals.length ? prevVals.reduce((a, b) => a + b, 0) / prevVals.length : null;
+  const delta = rPrev == null ? null : Math.round((r30 - rPrev) * 100);
   const perfect = perfectStreak();
   const totalDone = hs.reduce((n, h) => n + Object.values(state.logs[h.id] || {}).filter((l) => L.isDone(h, l)).length, 0);
   const rank = hs
     .map((h) => ({ h, r: L.completionRate(h, state.logs, L.addDays(t, -29), t) ?? 0, s: L.streak(h, state.logs, t), b: L.bestStreak(h, state.logs, t) }))
     .sort((a, b) => b.r - a.r);
-  return header('Statistik', 'Deine letzten 30 Tage') +
-    `<div class="tiles" style="margin-bottom:16px">
-      <div class="tile"><b>${Math.round(r7 * 100)} %</b><span>Quote 7 Tage</span></div>
-      <div class="tile"><b>${Math.round(r30 * 100)} %</b><span>Quote 30 Tage</span></div>
-      <div class="tile"><b>${perfect}</b><span>Perfekte Tage in Folge</span></div>
-      <div class="tile"><b>${totalDone}</b><span>Erledigungen gesamt</span></div></div>
-    <section class="panel"><h2>Diese Woche</h2><div class="bars" role="img" aria-label="Tagesquote der letzten 7 Tage">${bars}</div></section>
-    <section class="panel"><h2>Pro Gewohnheit (30 Tage)</h2><div class="rank">${rank.map(({ h, r, s, b }) => `
+  return header('Statistik', 'Letzte 30 Tage') +
+    `<section class="hero-stat"><span class="lbl">Geschafft, was geplant war</span><b>${Math.round(r30 * 100)} %</b>
+      <span class="delta">${delta == null ? 'Noch kein Vergleich möglich' : `${delta > 0 ? '+' : delta < 0 ? '−' : '±'}${Math.abs(delta)} Punkte zu den 30 Tagen davor`}</span></section>
+    <div class="stats-row">
+      <div><b>${Math.round(r7 * 100)} %</b><span>Letzte 7 Tage</span></div>
+      <div><b>${perfect}</b><span>Perfekte Serie</span></div>
+      <div><b>${totalDone}</b><span>Erledigt gesamt</span></div></div>
+    <section class="panel"><h2>Letzte 7 Tage</h2><div class="bars" role="img" aria-label="Tagesquote der letzten 7 Tage">${bars}</div></section>
+    <section class="panel"><h2>Pro Gewohnheit</h2><div class="rank">${rank.map(({ h, r, s, b }) => `
       <button class="r" data-act="open" data-id="${h.id}" style="--hc:${h.color};text-align:left">
         <span>${esc(h.name)}</span><small>${Math.round(r * 100)} % · ${icon('flame')} ${s} · Best ${b}</small>
         <span class="track"><i style="width:${r * 100}%"></i></span></button>`).join('')}</div></section>`;
@@ -283,9 +290,9 @@ function renderMore() {
   const th = state.settings.theme;
   const archived = state.habits.filter((h) => h.archived);
   return header('Mehr') +
-    `<h2 class="group-title">Gruppen / Routinen</h2>
+    `<h2 class="group-title">Gruppen</h2>
     <div class="menu">${state.groups.map((g) => `<div>${icon('folder')}<span class="grow">${esc(g.name)}</span>
-      <button class="icon-btn" data-act="g-up" data-id="${g.id}" aria-label="${esc(g.name)} nach oben">${icon('left')}</button>
+      <button class="icon-btn" data-act="g-up" data-id="${g.id}" aria-label="${esc(g.name)} nach oben">${icon('up')}</button>
       <button class="icon-btn" data-act="g-ren" data-id="${g.id}" aria-label="${esc(g.name)} umbenennen">${icon('edit')}</button>
       <button class="icon-btn" data-act="g-del" data-id="${g.id}" aria-label="${esc(g.name)} löschen">${icon('trash')}</button></div>`).join('')}
       <button data-act="g-new">${icon('plus')}<span class="grow">Gruppe hinzufügen</span></button></div>
@@ -342,6 +349,7 @@ function renderDetail() {
       k.slice(0, 7) !== ui.calMonth ? 'out' : '',
       L.isDone(h, lg) ? 'done' : lg?.s === 'failed' ? 'failed' : lg?.s === 'skipped' ? 'skipped' : L.progress(h, lg) > 0 ? 'part' : '',
       k === t ? 'today' : '',
+      L.isDone(h, lg) && L.weekday(k) < 6 && L.isDone(h, L.getLog(state.logs, h.id, L.addDays(k, 1))) ? 'link' : '',
     ].join(' ');
     cells += `<button class="cell ${cls}" data-act="cal-day" data-k="${k}" aria-pressed="${k === key}" ${k > t ? 'disabled' : ''} aria-label="${L.parseKey(k).toLocaleDateString('de-DE')}">${L.parseKey(k).getDate()}</button>`;
   }
@@ -366,11 +374,12 @@ function renderDetail() {
   d.innerHTML = `<div class="sheet-head"><button class="icon-btn" data-act="close" aria-label="Schließen">${icon('x')}</button>
     <h2>${esc(h.name)}</h2><button class="icon-btn" data-act="edit" data-id="${h.id}" aria-label="Bearbeiten">${icon('edit')}</button></div>
     <div class="sheet-body">
-      <div class="tiles">
-        <div class="tile"><b style="color:var(--primary)">${L.streak(h, state.logs, t)}</b><span>Aktuelle Serie (${unitW})</span></div>
-        <div class="tile"><b>${L.bestStreak(h, state.logs, t)}</b><span>Beste Serie</span></div>
-        <div class="tile"><b>${r30 == null ? '–' : Math.round(r30 * 100) + ' %'}</b><span>Quote 30 Tage</span></div>
-        <div class="tile"><b>${total}</b><span>Mal erledigt</span></div></div>
+      <section class="hero-stat"><span class="lbl">Aktuelle Serie</span>
+        <b><span class="flame">${icon('flame')}</span>${L.streak(h, state.logs, t)} <small>${unitW}</small></b></section>
+      <div class="stats-row">
+        <div><b>${L.bestStreak(h, state.logs, t)}</b><span>Beste Serie</span></div>
+        <div><b>${r30 == null ? '–' : Math.round(r30 * 100) + ' %'}</b><span>Quote 30 Tage</span></div>
+        <div><b>${total}</b><span>Mal erledigt</span></div></div>
       <div class="cal"><div class="cal-head"><button class="icon-btn" data-act="cal-prev" aria-label="Voriger Monat">${icon('left')}</button>
         <span>${MONTHS[m - 1]} ${y}</span><button class="icon-btn" data-act="cal-next" aria-label="Nächster Monat">${icon('right')}</button></div>
         <div class="cal-grid">${cells}</div>
@@ -396,10 +405,11 @@ function renderLegend() {
   const act = (name, cls = '') => `<span class="act ${cls}" style="--hc:${c};width:40px;height:40px" aria-hidden="true">${icon(name)}</span>`;
   $('#legend').innerHTML = `<div class="sheet-head"><button class="icon-btn" data-act="close" aria-label="Schließen">${icon('x')}</button><h2>Symbole erklärt</h2><span style="width:44px"></span></div>
     <div class="sheet-body">
-      <h3 class="group-title" style="margin-top:0">Auf der Karte</h3>
+      <h3 class="group-title first">Auf der Karte</h3>
       ${item(`<span class="ring" style="--hc:${c}">${ring(0.6, c)}<span class="glyph">${icon('drop', 'i glyph')}</span></span>`, 'Fortschrittsring', 'Füllt sich, je näher du dem Tagesziel kommst. Voll = geschafft. In der Mitte das Symbol der Gewohnheit.')}
       ${item(`<span class="streak-demo">${icon('flame')}5</span>`, 'Flamme = Serie', 'So viele Tage hintereinander geschafft. Mit „W" dahinter: Wochen (bei „X× pro Woche"). Heute noch offen bricht die Serie nicht.')}
       ${item(`<span class="mini-ring">${ring(0.7, 'var(--primary)', 30, 3)}<b>14</b></span>`, 'Wochenleiste', 'Ring unter jedem Tag: Anteil der an dem Tag erledigten Gewohnheiten. Grün = alles geschafft. Tag antippen zum Nachtragen.')}
+      ${item('<span class="chain-demo"><i></i><i></i><i></i></span>', 'Kette', 'Geschaffte Tage direkt hintereinander werden verbunden – in der Wochenleiste und im Kalender. Je länger die Kette, desto länger die Serie.')}
       ${item('<span class="card-demo">Blass</span>', 'Blasse Karte', 'Für heute erledigt – oder das Wochenziel ist schon erreicht. Rutscht nach unten.')}
       <h3 class="group-title">Knöpfe rechts</h3>
       ${item(act('check'), 'Abhaken', 'Ja/Nein-Gewohnheit erledigen. Nochmal tippen macht es rückgängig.')}
@@ -547,20 +557,8 @@ function showToast(msg, undo) {
 function celebrate(h) {
   if (navigator.vibrate) navigator.vibrate(18);
   const st = L.streak(h, state.logs, today());
-  if (MILESTONES.includes(st)) showToast(`${st} am Stück: „${h.name}" – weiter so!`);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const c = document.createElement('canvas');
-  c.className = 'confetti';
-  c.width = innerWidth; c.height = innerHeight;
-  document.body.append(c);
-  const ctx = c.getContext('2d');
-  const parts = Array.from({ length: 26 }, () => ({ x: innerWidth / 2, y: innerHeight * 0.55, vx: (Math.random() - 0.5) * 9, vy: -Math.random() * 10 - 4, r: Math.random() * 4 + 2, col: Math.random() > 0.5 ? h.color : '#f59e0b' }));
-  let f = 0;
-  (function tick() {
-    ctx.clearRect(0, 0, c.width, c.height);
-    for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.4; ctx.fillStyle = p.col; ctx.globalAlpha = Math.max(0, 1 - f / 45); ctx.fillRect(p.x, p.y, p.r, p.r * 1.6); }
-    if (++f < 45) requestAnimationFrame(tick); else c.remove();
-  })();
+  if (MILESTONES.includes(st)) showToast(`${st} am Stück: ${h.name}`);
+  document.querySelector(`.card [data-id="${h.id}"].act`)?.classList.add('pop');
 }
 
 /* ---------- Beispiel-Daten ---------- */

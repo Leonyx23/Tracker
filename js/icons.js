@@ -12,6 +12,7 @@ const P = {
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8.5 20.5h7M10 17h4"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   left: '<path d="M15 5l-7 7 7 7"/>',
+  up: '<path d="M5 15l7-7 7 7"/>',
   right: '<path d="M9 5l7 7-7 7"/>',
   skip: '<path d="M5 5l9 7-9 7z"/><path d="M19 5v14"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
@@ -25,6 +26,7 @@ const P = {
   phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
   archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.2v.1"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
   sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   // Gewohnheits-Symbole
   drop: '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/>',
@@ -45,15 +47,15 @@ const P = {
   broom: '<path d="M14 4l6 6M12 6l6 6-5 5-6-6zM7 11l-4 9 9-4"/>',
 };
 
-export const HABIT_ICONS = ['check', 'drop', 'book', 'run', 'dumbbell', 'leaf', 'moonz', 'heart', 'brain', 'sun', 'pen', 'apple', 'nosmoke', 'music', 'wallet', 'pill', 'broom', 'flame', 'sparkles', 'phone'];
+export const HABIT_ICONS = ['check', 'drop', 'book', 'run', 'dumbbell', 'leaf', 'moonz', 'heart', 'brain', 'sun', 'pen', 'apple', 'nosmoke', 'music', 'wallet', 'pill', 'broom', 'flame', 'target', 'phone'];
 
 export const ICON_LABELS = {
   check: 'Allgemein', drop: 'Wasser', book: 'Lesen', run: 'Laufen', dumbbell: 'Training', leaf: 'Natur',
   moonz: 'Schlaf', heart: 'Gesundheit', brain: 'Meditation', sun: 'Morgen', pen: 'Schreiben', apple: 'Ernährung',
   nosmoke: 'Rauchfrei', music: 'Musik', wallet: 'Finanzen', pill: 'Medizin', broom: 'Haushalt', flame: 'Energie',
-  sparkles: 'Neues', phone: 'Handy',
+  target: 'Ziel', sparkles: 'Ziel', phone: 'Handy',
 };
 
 export function icon(name, cls = 'i') {
-  return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name] || P.check}</svg>`;
+  return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name === 'sparkles' ? 'target' : name] || P.check}</svg>`;
 }
