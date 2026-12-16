@@ -1,0 +1,24 @@
+feature,area,priority,original,clone,notes
+Ja/Nein-Gewohnheit,habits,must,yes,yes,
+Zähl-Gewohnheit mit Ziel und Einheit,habits,must,yes,yes,
+Timer-Gewohnheit,habits,must,yes,yes,
+Checklisten-Gewohnheit,habits,should,yes,yes,
+Täglich / bestimmte Wochentage,schedule,must,yes,yes,
+X-mal pro Woche,schedule,must,yes,yes,
+Alle N Tage (ab letzter Erledigung),schedule,should,yes,yes,
+Fehlgeschlagen markieren,habits,should,yes,yes,
+Überspringen ohne Serienbruch,habits,should,yes,yes,
+Gruppen / Routinen,groups,must,yes,yes,
+Serien (Streaks),stats,must,yes,yes,
+Kalender-Heatmap pro Gewohnheit,stats,must,yes,yes,
+Gesamtstatistik + Wochenbalken,stats,should,yes,yes,
+Challenges mit Abzeichen,goals,should,yes,yes,
+Erinnerungen,reminders,should,yes,partial,nur bei geöffneter App
+Dark Mode + Farben,design,must,yes,yes,
+Unbegrenzt Gewohnheiten,premium,must,yes (bezahlt),yes,kostenlos im Nachbau
+Export/Import (Backup),data,should,no,yes,Ersatz für iCloud
+Offline / installierbar,platform,must,yes,yes,PWA
+Apple Health,integrations,skip,yes,skip,native API
+Screen Time / App-Blocker,integrations,skip,yes,skip,native API
+Widgets / Watch,platform,skip,yes,skip,native API
+iCloud-Sync,data,skip,yes,skip,native API
