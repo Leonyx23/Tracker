@@ -202,3 +202,6 @@ dialog.sheet[open] { animation: up .28s var(--ease); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.fab[hidden] { display: none; }
+.rank svg.i { width: 14px; height: 14px; vertical-align: -2px; }

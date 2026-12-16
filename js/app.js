@@ -214,7 +214,7 @@ function renderStats() {
   for (let i = 6; i >= 0; i--) {
     const k = L.addDays(t, -i);
     const r = dayRatio(k) ?? 0;
-    bars += `<div class="b ${i === 0 ? 'today' : ''}"><i style="height:${Math.max(2, r * 100)}%"></i><span>${WD[L.weekday(k)]}</span></div>`;
+    bars += `<div class="b ${i === 0 ? 'today' : ''}"><i style="height:${Math.max(3, Math.round(r * 110))}px"></i><span>${WD[L.weekday(k)]}</span></div>`;
   }
   const rate = (from) => {
     const vals = hs.map((h) => L.completionRate(h, state.logs, from, t)).filter((v) => v != null);
