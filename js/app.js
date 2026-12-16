@@ -137,8 +137,11 @@ function renderToday() {
     const dd = L.parseKey(k);
     const full = r === 1;
     // Kette: zwei volle Tage nebeneinander werden verbunden
-    const link = full && i < 6 && ratios[i + 1] === 1;
-    week += `<button class="day ${k > t ? 'future' : ''} ${full ? 'full' : ''} ${link ? 'link' : ''}" data-act="day" data-k="${k}" aria-pressed="${k === sel}" ${k > t ? 'disabled' : ''}
+    const next = ratios.findIndex((r2, j) => j > i && r2 !== null);
+    const prev = ratios.findLastIndex((r2, j) => j < i && r2 !== null);
+    const between = r === null && k <= t && prev >= 0 && ratios[prev] === 1 && next >= 0 && ratios[next] === 1;
+    const link = i < 6 && ((full && next >= 0 && ratios[next] === 1) || between);
+    week += `<button class="day ${k > t ? 'future' : ''} ${full ? 'full' : ''} ${link ? 'link' : ''} ${between ? 'bridge' : ''}" data-act="day" data-k="${k}" aria-pressed="${k === sel}" ${k > t ? 'disabled' : ''}
       aria-label="${WD[i]} ${dd.getDate()}.${r != null ? `, ${Math.round(r * 100)} % erledigt` : ''}">
       <span class="wd">${WD[i]}</span><span class="mini-ring">${ring(r ?? 0, full ? 'var(--done)' : 'var(--text-2)', 32, 3)}<b>${dd.getDate()}</b></span></button>`;
   }
@@ -341,6 +344,14 @@ function renderDetail() {
   const first = `${y}-${String(m).padStart(2, '0')}-01`;
   const gridStart = L.weekStart(first);
   let cells = WD.map((w) => `<span class="wd">${w}</span>`).join('');
+  // Kette: verbundene Tage samt überbrückter (nicht fälliger oder pausierter) Tage dazwischen
+  const linkR = new Set(), bridge = new Set();
+  for (let k = L.addDays(gridStart, -31); k <= L.addDays(gridStart, 41); k = L.addDays(k, 1)) {
+    const n = L.chainNext(h, state.logs, k);
+    if (!n) continue;
+    linkR.add(k);
+    for (let d = L.addDays(k, 1); d < n; d = L.addDays(d, 1)) { bridge.add(d); linkR.add(d); }
+  }
   for (let i = 0; i < 42; i++) {
     const k = L.addDays(gridStart, i);
     if (i >= 35 && k.slice(0, 7) !== ui.calMonth) break;
@@ -349,9 +360,10 @@ function renderDetail() {
       k.slice(0, 7) !== ui.calMonth ? 'out' : '',
       L.isDone(h, lg) ? 'done' : lg?.s === 'failed' ? 'failed' : lg?.s === 'skipped' ? 'skipped' : L.progress(h, lg) > 0 ? 'part' : '',
       k === t ? 'today' : '',
-      L.isDone(h, lg) && L.weekday(k) < 6 && L.isDone(h, L.getLog(state.logs, h.id, L.addDays(k, 1))) ? 'link' : '',
+      linkR.has(k) && L.weekday(k) < 6 ? 'link' : '',
+      bridge.has(k) ? 'bridge' : '',
     ].join(' ');
-    cells += `<button class="cell ${cls}" data-act="cal-day" data-k="${k}" aria-pressed="${k === key}" ${k > t ? 'disabled' : ''} aria-label="${L.parseKey(k).toLocaleDateString('de-DE')}">${L.parseKey(k).getDate()}</button>`;
+    cells += `<button class="cell ${cls}" data-act="cal-day" data-k="${k}" aria-pressed="${k === key}" ${k > t ? 'disabled' : ''} aria-label="${L.parseKey(k).toLocaleDateString('de-DE')}"><span class="n">${L.parseKey(k).getDate()}</span></button>`;
   }
 
   let control = '';
@@ -409,7 +421,7 @@ function renderLegend() {
       ${item(`<span class="ring" style="--hc:${c}">${ring(0.6, c)}<span class="glyph">${icon('drop', 'i glyph')}</span></span>`, 'Fortschrittsring', 'Füllt sich, je näher du dem Tagesziel kommst. Voll = geschafft. In der Mitte das Symbol der Gewohnheit.')}
       ${item(`<span class="streak-demo">${icon('flame')}5</span>`, 'Flamme = Serie', 'So viele Tage hintereinander geschafft. Mit „W" dahinter: Wochen (bei „X× pro Woche"). Heute noch offen bricht die Serie nicht.')}
       ${item(`<span class="mini-ring">${ring(0.7, 'var(--primary)', 30, 3)}<b>14</b></span>`, 'Wochenleiste', 'Ring unter jedem Tag: Anteil der an dem Tag erledigten Gewohnheiten. Grün = alles geschafft. Tag antippen zum Nachtragen.')}
-      ${item('<span class="chain-demo"><i></i><i></i><i></i></span>', 'Kette', 'Geschaffte Tage direkt hintereinander werden verbunden – in der Wochenleiste und im Kalender. Je länger die Kette, desto länger die Serie.')}
+      ${item('<span class="chain-demo"><i></i><i></i><i></i></span>', 'Kette', 'Geschaffte Tage werden verbunden, solange die Serie hält. Die Linie läuft auch durch Tage, an denen die Gewohnheit nicht dran war oder pausiert ist – z. B. Di und Do bei „Mo, Mi, Fr". Bei „X× pro Woche" verbindet sie alle Tage einer Woche, die ihr Ziel erreicht hat.')}
       ${item('<span class="card-demo">Blass</span>', 'Blasse Karte', 'Für heute erledigt – oder das Wochenziel ist schon erreicht. Rutscht nach unten.')}
       <h3 class="group-title">Knöpfe rechts</h3>
       ${item(act('check'), 'Abhaken', 'Ja/Nein-Gewohnheit erledigen. Nochmal tippen macht es rückgängig.')}

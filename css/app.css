@@ -72,6 +72,7 @@ header.top .sub { color: var(--text-2); font-size: 14px; margin-top: var(--space
 .mini-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .mini-ring b { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
 .day.full .mini-ring { background: color-mix(in srgb, var(--done) 16%, transparent); }
+.day.bridge .mini-ring { background: var(--bg); }
 .day.link::after { content: ""; position: absolute; top: 42px; left: calc(50% + 14px); width: calc(100% - 24px); height: 4px; border-radius: 2px; background: var(--done); }
 
 .summary { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
@@ -179,7 +180,13 @@ textarea.input { padding: var(--space-3) var(--space-4); line-height: 1.5; }
 .cal-grid .wd { font-size: 11px; color: var(--muted); text-align: center; padding-bottom: var(--space-1); }
 .cell { aspect-ratio: 1; border-radius: var(--radius-xs); display: grid; place-items: center; font-size: 13px; background: var(--surface-2); color: var(--muted); position: relative; font-variant-numeric: tabular-nums; }
 .cell.done { background: var(--hc); color: var(--on-hc); font-weight: 500; }
-.cell.link::after { content: ""; position: absolute; right: -6px; top: calc(50% - 4px); width: 8px; height: 8px; background: var(--hc); z-index: 1; }
+.cell { isolation: isolate; }
+.cell.link::after { content: ""; position: absolute; right: -6px; top: calc(50% - 3px); width: 8px; height: 6px; background: var(--hc); z-index: 1; }
+.cell.bridge::before { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 3px); height: 6px; background: var(--hc); z-index: -1; }
+.cell.bridge { color: var(--text-2); }
+.cell .n { position: relative; z-index: 2; padding: 0 4px; border-radius: 4px; line-height: 20px; }
+.cell.bridge .n { background: var(--surface-2); }
+.cell.skipped.bridge .n { background: var(--surface); }
 .cell.part { background: color-mix(in srgb, var(--hc) 30%, var(--surface-2)); color: var(--text); }
 .cell.failed { box-shadow: inset 0 0 0 2px var(--danger); }
 .cell.skipped { background: repeating-linear-gradient(45deg, var(--surface-2) 0 4px, var(--line-strong) 4px 8px); }

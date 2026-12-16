@@ -263,3 +263,27 @@ export function buildICS(habits, startKey, now = new Date()) {
   lines.push('END:VCALENDAR');
   return lines.map(icsFold).join('\r\n') + '\r\n';
 }
+
+// Kette: nächster erledigter Tag nach `key`, wenn die Serie dazwischen hält – sonst null.
+// Dazwischen dürfen nur nicht fällige oder pausierte Tage liegen; bei „X× pro Woche"
+// müssen beide Wochen ihr Ziel erreicht haben und direkt aufeinander folgen.
+export function chainNext(habit, logs, key, limit = 31) {
+  if (!isDone(habit, getLog(logs, habit.id, key))) return null;
+  const s = habit.schedule || {};
+  for (let i = 1; i <= limit; i++) {
+    const k = addDays(key, i);
+    const log = getLog(logs, habit.id, k);
+    if (isDone(habit, log)) {
+      if (s.kind !== 'perWeek') return k;
+      const n = Number(s.n) || 1;
+      const w1 = weekStart(key), w2 = weekStart(k);
+      if (w1 === w2) return weekDoneCount(habit, logs, w1) >= n ? k : null;
+      return diffDays(w1, w2) === 7 && weekDoneCount(habit, logs, w1) >= n && weekDoneCount(habit, logs, w2) >= n ? k : null;
+    }
+    if (log && log.s === 'skipped') continue;
+    if (s.kind === 'perWeek') continue;
+    if (log && log.s === 'failed') return null;
+    if (isDue(habit, k, logs)) return null;
+  }
+  return null;
+}

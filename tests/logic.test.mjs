@@ -118,3 +118,32 @@ test('Kalender-Export: lange Zeilen werden umbrochen', () => {
   const ics = L.buildICS([h], '2026-12-16', new Date(0));
   for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, line);
 });
+
+test('Kette: Wochentage überbrücken nicht fällige Tage', () => {
+  const h = { id: 'k', type: 'check', schedule: { kind: 'weekdays', days: [0, 2, 4] }, start: '2026-12-01' };
+  const logs = { k: { '2026-12-07': done, '2026-12-09': done, '2026-12-11': done } };
+  assert.equal(L.chainNext(h, logs, '2026-12-07'), '2026-12-09');
+  assert.equal(L.chainNext(h, logs, '2026-12-09'), '2026-12-11');
+  assert.equal(L.chainNext(h, logs, '2026-12-11'), null); // Mo 14. nicht erledigt
+});
+
+test('Kette: täglich – Lücke bricht, Pause überbrückt', () => {
+  const logs = { a: { '2026-12-01': done, '2026-12-02': { s: 'skipped' }, '2026-12-03': done, '2026-12-05': done } };
+  assert.equal(L.chainNext(daily, logs, '2026-12-01'), '2026-12-03');
+  assert.equal(L.chainNext(daily, logs, '2026-12-03'), null);
+});
+
+test('Kette: alle N Tage', () => {
+  const h = { id: 'n', type: 'check', schedule: { kind: 'everyN', n: 3 }, start: '2026-12-01' };
+  const logs = { n: { '2026-12-01': done, '2026-12-04': done, '2026-12-09': done } };
+  assert.equal(L.chainNext(h, logs, '2026-12-01'), '2026-12-04');
+  assert.equal(L.chainNext(h, logs, '2026-12-04'), null); // am 7. fällig, nicht erledigt
+});
+
+test('Kette: X-mal pro Woche verbindet, wenn die Wochen ihr Ziel erreichen', () => {
+  const h = { id: 'w', type: 'check', schedule: { kind: 'perWeek', n: 2 }, start: '2026-11-30' };
+  const logs = { w: { '2026-12-01': done, '2026-12-04': done, '2026-12-08': done, '2026-12-13': done, '2026-12-15': done } };
+  assert.equal(L.chainNext(h, logs, '2026-12-01'), '2026-12-04');
+  assert.equal(L.chainNext(h, logs, '2026-12-04'), '2026-12-08');
+  assert.equal(L.chainNext(h, logs, '2026-12-13'), null); // Woche ab 14. erst 1 von 2
+});

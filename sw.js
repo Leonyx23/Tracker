@@ -1,5 +1,5 @@
 // Offline-Cache: App-Hülle wird beim Installieren gespeichert, danach Cache zuerst.
-const CACHE = 'dranbleiben-v4';
+const CACHE = 'dranbleiben-v5';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/logic.js', 'js/store.js', 'js/icons.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
