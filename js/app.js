@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { load, save, uid, emptyState, validateImport } from './store.js';
-import { icon, HABIT_ICONS } from './icons.js';
+import { icon, HABIT_ICONS, ICON_LABELS } from './icons.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -168,7 +168,7 @@ function renderToday() {
     ? `<h2 class="group-title">Heute nicht geplant</h2><div class="list">${notDue.map((h) => card(h, sel, true)).join('')}</div>`
     : '';
 
-  return header(label, dateLine(sel), `<button class="icon-btn" data-act="today" aria-label="Zu heute springen">${icon('today')}</button>`) +
+  return header(label, dateLine(sel), `<span class="row" style="flex:none"><button class="icon-btn" data-act="legend" aria-label="Symbole erklärt">${icon('help')}</button><button class="icon-btn" data-act="today" aria-label="Zu heute springen">${icon('today')}</button></span>`) +
     `<div class="week">${week}</div>
     <div class="summary" role="status"><div class="bar"><i style="width:${ratio * 100}%"></i></div><span>${doneN} von ${visible.length}</span></div>
     ${visible.length && doneN === visible.length ? `<p class="allgood">${icon('check')} Alles erledigt. Stark!</p>` : ''}
@@ -194,7 +194,7 @@ function card(h, key, muted = false) {
     <button class="main" data-act="open" data-id="${h.id}" aria-label="${esc(h.name)}: Details">
       <span class="ring">${ring(p, h.color)}<span class="glyph">${icon(h.icon || 'check', 'i glyph')}</span></span>
       <span style="min-width:0"><div class="name">${esc(h.name)}</div>
-      <div class="meta"><span class="val">${valueText(h, key)}</span>${st ? `<span class="streak">${icon('flame')}${st}${h.schedule?.kind === 'perWeek' ? ' W' : ''}</span>` : ''}</div></span>
+      <div class="meta"><span class="val">${valueText(h, key)}</span>${st ? `<span class="streak" title="Serie: ${st} ${h.schedule?.kind === 'perWeek' ? 'Wochen' : 'Tage'} am Stück">${icon('flame')}${st}${h.schedule?.kind === 'perWeek' ? ' W' : ''}</span>` : ''}</div></span>
     </button>
     <button class="act ${on ? 'on' : ''} ${running ? 'running' : ''}" data-act="quick" data-id="${h.id}" aria-label="${esc(actLabel)}" aria-pressed="${on}">${icon(actIcon)}</button>
   </div>`;
@@ -289,6 +289,8 @@ function renderMore() {
       <button class="icon-btn" data-act="g-ren" data-id="${g.id}" aria-label="${esc(g.name)} umbenennen">${icon('edit')}</button>
       <button class="icon-btn" data-act="g-del" data-id="${g.id}" aria-label="${esc(g.name)} löschen">${icon('trash')}</button></div>`).join('')}
       <button data-act="g-new">${icon('plus')}<span class="grow">Gruppe hinzufügen</span></button></div>
+    <h2 class="group-title">Hilfe</h2>
+    <div class="menu"><button data-act="legend">${icon('help')}<span class="grow">Symbole erklärt<br><small>Was Ringe, Flammen, Knöpfe und Kalenderfarben bedeuten</small></span></button></div>
     <h2 class="group-title">Darstellung</h2>
     <div class="menu"><div>${icon('moon')}<span class="grow">Design</span>
       <span class="seg">${[['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'System']].map(([v, l]) => `<button data-act="theme" data-v="${v}" aria-pressed="${th === v}">${l}</button>`).join('')}</span></div></div>
@@ -371,7 +373,8 @@ function renderDetail() {
         <div class="tile"><b>${total}</b><span>Mal erledigt</span></div></div>
       <div class="cal"><div class="cal-head"><button class="icon-btn" data-act="cal-prev" aria-label="Voriger Monat">${icon('left')}</button>
         <span>${MONTHS[m - 1]} ${y}</span><button class="icon-btn" data-act="cal-next" aria-label="Nächster Monat">${icon('right')}</button></div>
-        <div class="cal-grid">${cells}</div></div>
+        <div class="cal-grid">${cells}</div>
+        <button class="hint legend-link" data-act="legend">${icon('help')} Was bedeuten die Farben?</button></div>
       ${control}
       <div class="field"><span class="lbl">Status am ${L.parseKey(key).toLocaleDateString('de-DE')}</span>
       <div class="statusbar">
@@ -381,6 +384,43 @@ function renderDetail() {
         <button data-act="st" data-v="open" aria-pressed="${status === 'open'}">${icon('undo')}Offen</button></div>
       <p class="hint">„Pause" (z. B. krank oder Urlaub) unterbricht die Serie nicht.</p></div>
       ${h.note ? `<p class="hint">${esc(h.note)}</p>` : ''}
+    </div>`;
+}
+
+/* ---------- Legende ---------- */
+
+function renderLegend() {
+  const c = 'var(--done)';
+  const item = (vis, title, text) => `<div class="lg"><span class="lg-vis">${vis}</span><span><b>${title}</b><br><small>${text}</small></span></div>`;
+  const cell = (cls, n = 8) => `<span class="cell ${cls}" style="--hc:${c};width:34px" aria-hidden="true">${n}</span>`;
+  const act = (name, cls = '') => `<span class="act ${cls}" style="--hc:${c};width:40px;height:40px" aria-hidden="true">${icon(name)}</span>`;
+  $('#legend').innerHTML = `<div class="sheet-head"><button class="icon-btn" data-act="close" aria-label="Schließen">${icon('x')}</button><h2>Symbole erklärt</h2><span style="width:44px"></span></div>
+    <div class="sheet-body">
+      <h3 class="group-title" style="margin-top:0">Auf der Karte</h3>
+      ${item(`<span class="ring" style="--hc:${c}">${ring(0.6, c)}<span class="glyph">${icon('drop', 'i glyph')}</span></span>`, 'Fortschrittsring', 'Füllt sich, je näher du dem Tagesziel kommst. Voll = geschafft. In der Mitte das Symbol der Gewohnheit.')}
+      ${item(`<span class="streak-demo">${icon('flame')}5</span>`, 'Flamme = Serie', 'So viele Tage hintereinander geschafft. Mit „W" dahinter: Wochen (bei „X× pro Woche"). Heute noch offen bricht die Serie nicht.')}
+      ${item(`<span class="mini-ring">${ring(0.7, 'var(--primary)', 30, 3)}<b>14</b></span>`, 'Wochenleiste', 'Ring unter jedem Tag: Anteil der an dem Tag erledigten Gewohnheiten. Grün = alles geschafft. Tag antippen zum Nachtragen.')}
+      ${item('<span class="card-demo">Blass</span>', 'Blasse Karte', 'Für heute erledigt – oder das Wochenziel ist schon erreicht. Rutscht nach unten.')}
+      <h3 class="group-title">Knöpfe rechts</h3>
+      ${item(act('check'), 'Abhaken', 'Ja/Nein-Gewohnheit erledigen. Nochmal tippen macht es rückgängig.')}
+      ${item(act('check', 'on'), 'Erledigt', 'Farbig gefüllt = für diesen Tag geschafft.')}
+      ${item(act('plus'), 'Plus', 'Zähl-Gewohnheit: jeder Tipp zählt einen Schritt hoch (z. B. +1 Glas).')}
+      ${item(act('play'), 'Start', 'Timer starten. Läuft er, wird der Knopf orange mit Pause-Zeichen; Stopp addiert die Minuten.')}
+      ${item(act('right'), 'Pfeil', 'Checkliste: öffnet die einzelnen Schritte zum Abhaken.')}
+      <h3 class="group-title">Kalender</h3>
+      ${item(cell('done'), 'Gefüllt', 'Ziel an diesem Tag erreicht.')}
+      ${item(cell('part'), 'Halb gefüllt', 'Angefangen, aber Ziel nicht erreicht.')}
+      ${item(cell('skipped'), 'Gestreift', 'Pause (z. B. krank, Urlaub) – die Serie bleibt bestehen.')}
+      ${item(cell('failed'), 'Roter Rand', 'Als verpasst markiert.')}
+      ${item(cell('today', 16), 'Umrandet', 'Heute.')}
+      ${item(cell(''), 'Grau', 'Nichts eingetragen.')}
+      <h3 class="group-title">Status-Knöpfe im Detail</h3>
+      ${item(icon('check'), 'Erledigt', 'Tag als geschafft markieren, auch nachträglich.')}
+      ${item(icon('skip'), 'Pause', 'Tag zählt nicht mit, Serie bleibt.')}
+      ${item(icon('x'), 'Verpasst', 'Bewusst nicht geschafft – beendet die Serie.')}
+      ${item(icon('undo'), 'Offen', 'Eintrag für den Tag zurücksetzen.')}
+      <h3 class="group-title">Ziele</h3>
+      ${item(`<span class="medal got" style="padding:4px"><span class="m" style="width:36px;height:36px">${icon('trophy')}</span></span>`, 'Pokal', 'Abzeichen für Serien von 3, 7, 14, 30, 66, 100, 180 und 365 Tagen.')}
     </div>`;
 }
 
@@ -423,7 +463,7 @@ function renderEditor(err = '') {
         ${s.kind === 'perWeek' ? `<div class="row"><label for="f-n" class="hint" style="flex:2">Wie oft pro Woche?</label><input id="f-n" class="input" name="n" type="number" min="1" max="7" value="${esc(s.n)}"></div>` : ''}
         ${s.kind === 'everyN' ? `<div class="row"><label for="f-n" class="hint" style="flex:2">Alle wie viele Tage? (gezählt ab letzter Erledigung)</label><input id="f-n" class="input" name="n" type="number" min="2" max="365" value="${esc(s.n)}"></div>` : ''}</div>
       ${state.groups.length ? `<div class="field"><label for="f-group">Gruppe</label><select id="f-group" class="input" name="group"><option value="">Keine</option>${state.groups.map((g) => `<option value="${g.id}" ${h.groupId === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>` : ''}
-      <div class="field"><span class="lbl">Symbol</span><div class="iconpick">${HABIT_ICONS.map((n) => `<button type="button" data-act="ed-icon" data-v="${n}" aria-pressed="${h.icon === n}" aria-label="Symbol ${n}">${icon(n)}</button>`).join('')}</div></div>
+      <div class="field"><span class="lbl">Symbol: ${esc(ICON_LABELS[h.icon] || '')}</span><div class="iconpick">${HABIT_ICONS.map((n) => `<button type="button" data-act="ed-icon" data-v="${n}" aria-pressed="${h.icon === n}" title="${ICON_LABELS[n]}">${icon(n)}<small>${ICON_LABELS[n]}</small></button>`).join('')}</div></div>
       <div class="field"><span class="lbl">Farbe</span><div class="swatches">${COLORS.map((c) => `<button type="button" class="swatch" style="--c:${c}" data-act="ed-color" data-v="${c}" aria-pressed="${h.color === c}" aria-label="Farbe ${c}"></button>`).join('')}</div></div>
       <div class="field"><label for="f-rem">Erinnerung (optional)</label><p class="hint">Für Erinnerungen bei geschlossener App: danach unter Mehr → „In den Kalender übernehmen".</p><input id="f-rem" class="input" name="reminder" type="time" value="${esc(h.reminder || '')}"></div>
       <div class="field"><label for="f-note">Notiz / Warum? (optional)</label><input id="f-note" class="input" name="note" maxlength="140" value="${esc(h.note || '')}" placeholder="Damit ich morgens wach bin"></div>
@@ -652,6 +692,7 @@ const actions = {
   'g-up': (el) => { const i = state.groups.findIndex((x) => x.id === el.dataset.id); if (i > 0) { [state.groups[i - 1], state.groups[i]] = [state.groups[i], state.groups[i - 1]]; commit(); } },
   'g-del': (el) => { const g = state.groups.find((x) => x.id === el.dataset.id); if (!confirm(`Gruppe „${g.name}" löschen? Die Gewohnheiten bleiben erhalten.`)) return; state.groups = state.groups.filter((x) => x !== g); state.habits.forEach((h) => { if (h.groupId === g.id) h.groupId = null; }); commit(); },
   theme: (el) => { state.settings.theme = el.dataset.v; commit(); },
+  legend: () => { renderLegend(); const d = $('#legend'); if (!d.open) d.showModal(); },
   notify: toggleNotify,
   ics: () => {
     const withTime = habits().filter((h) => h.reminder);

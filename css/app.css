@@ -40,7 +40,7 @@ body {
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
 }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -126,8 +126,10 @@ dialog.sheet[open] { animation: up .28s var(--ease); }
 .swatches { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .swatch { width: 40px; height: 40px; border-radius: 50%; background: var(--c); border: 3px solid transparent; }
 .swatch[aria-pressed="true"] { border-color: var(--text); }
-.iconpick { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--space-2); }
-.iconpick button { aspect-ratio: 1; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; }
+.iconpick { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-2); }
+.iconpick button { min-height: 64px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; align-content: center; gap: 4px; padding: 6px 2px; }
+.iconpick small { font-size: 11px; line-height: 1.1; color: var(--muted); }
+.iconpick button[aria-pressed="true"] small { color: inherit; }
 .iconpick button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 .err { color: var(--danger); font-size: 14px; margin: 0; }
 .hint { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0; }
@@ -205,3 +207,12 @@ dialog.sheet[open] { animation: up .28s var(--ease); }
 
 .fab[hidden] { display: none; }
 .rank svg.i { width: 14px; height: 14px; vertical-align: -2px; }
+
+.lg { display: flex; align-items: center; gap: var(--space-4); }
+.lg-vis { width: 52px; flex: none; display: grid; place-items: center; color: var(--text); }
+.lg small { color: var(--muted); line-height: 1.4; font-size: 13px; }
+.streak-demo { color: var(--primary); font-weight: 700; display: inline-flex; align-items: center; gap: 2px; }
+.streak-demo svg.i { width: 16px; height: 16px; }
+.card-demo { font-size: 12px; padding: 6px 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); opacity: .62; }
+.legend-link { display: flex; align-items: center; gap: 6px; margin-top: var(--space-3); }
+.legend-link svg.i { width: 16px; height: 16px; }
