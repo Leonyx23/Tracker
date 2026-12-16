@@ -87,3 +87,34 @@ test('Checkliste', () => {
   assert.equal(L.isDone(h, { steps: [true, false] }), false);
   assert.equal(L.isDone(h, { steps: [true, true] }), true);
 });
+
+test('Kalender-Export: Wiederholung, Alarm, Escaping, CRLF', () => {
+  const hs = [
+    { id: 'a', name: 'Wasser; trinken, viel', reminder: '08:30', schedule: { kind: 'daily' }, start: '2026-12-01' },
+    { id: 'b', name: 'Sport', reminder: '18:05', schedule: { kind: 'weekdays', days: [0, 2, 4] } },
+    { id: 'c', name: 'Pflanzen', reminder: '09:00', schedule: { kind: 'everyN', n: 3 } },
+    { id: 'd', name: 'Ohne Zeit', reminder: '', schedule: { kind: 'daily' } },
+    { id: 'e', name: 'Archiv', reminder: '07:00', archived: true, schedule: { kind: 'daily' } },
+  ];
+  const ics = L.buildICS(hs, '2026-12-16', new Date(Date.UTC(2026, 11, 16, 12, 0, 0)));
+  assert.ok(ics.startsWith('BEGIN:VCALENDAR\r\n'));
+  assert.ok(ics.endsWith('END:VCALENDAR\r\n'));
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 3);
+  assert.match(ics, /SUMMARY:Wasser\; trinken\\, viel/);
+  assert.match(ics, /DTSTART:20261216T083000\r\n/);
+  assert.match(ics, /RRULE:FREQ=DAILY\r\n/);
+  assert.match(ics, /DURATION:PT5M/);
+  assert.ok(!ics.includes('DTEND'));
+  assert.match(ics, /RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR/);
+  assert.match(ics, /RRULE:FREQ=DAILY;INTERVAL=3/);
+  assert.match(ics, /UID:b@dranbleiben/);
+  assert.equal((ics.match(/BEGIN:VALARM/g) || []).length, 3);
+  assert.match(ics, /DTSTAMP:20261216T120000Z/);
+  assert.ok(!ics.includes('\n') || ics.split('\n').every((l, i, a) => i === a.length - 1 || l.endsWith('\r')));
+});
+
+test('Kalender-Export: lange Zeilen werden umbrochen', () => {
+  const h = { id: 'x', name: 'Ä'.repeat(60), reminder: '07:00', schedule: { kind: 'daily' } };
+  const ics = L.buildICS([h], '2026-12-16', new Date(0));
+  for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, line);
+});

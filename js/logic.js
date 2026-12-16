@@ -200,3 +200,66 @@ export function challengeStatus(ch, habits, logs, today) {
   const state = passed >= ch.days ? 'won' : failedOn ? 'failed' : 'running';
   return { passed, state, failedOn };
 }
+
+// Kalenderdatei (iCalendar, RFC 5545) mit einem wiederkehrenden Termin + Alarm pro Gewohnheit mit Uhrzeit.
+// Zeiten ohne Zeitzone („floating"): der Kalender nimmt die Ortszeit des Geräts.
+const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+
+function icsEscape(s) {
+  return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
+
+function icsFold(line) {
+  const enc = new TextEncoder();
+  if (enc.encode(line).length <= 75) return line;
+  const out = [];
+  let cur = '';
+  for (const ch of line) {
+    const limit = out.length ? 74 : 75; // Folgezeilen beginnen mit einem Leerzeichen
+    if (enc.encode(cur + ch).length > limit) { out.push(cur); cur = ''; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+}
+
+export function icsRule(schedule = {}) {
+  if (schedule.kind === 'weekdays' && schedule.days?.length) {
+    return `FREQ=WEEKLY;BYDAY=${[...schedule.days].sort().map((d) => BYDAY[d]).join(',')}`;
+  }
+  if (schedule.kind === 'everyN') return `FREQ=DAILY;INTERVAL=${Math.max(1, Number(schedule.n) || 1)}`;
+  return 'FREQ=DAILY'; // täglich und „X× pro Woche" (welche Tage, ist offen)
+}
+
+export function buildICS(habits, startKey, now = new Date()) {
+  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dranbleiben//Gewohnheiten//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Dranbleiben'];
+  for (const h of habits) {
+    if (h.archived || !/^\d{2}:\d{2}$/.test(h.reminder || '')) continue;
+    const [hh, mm] = h.reminder.split(':');
+    let day = startKey;
+    if (h.schedule?.kind === 'weekdays' && h.schedule.days?.length) {
+      while (!h.schedule.days.includes(weekday(day))) day = addDays(day, 1);
+    }
+    const d = day.replace(/-/g, '');
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${h.id}@dranbleiben`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${d}T${hh}${mm}00`,
+      'DURATION:PT5M',
+      `RRULE:${icsRule(h.schedule)}`,
+      `SUMMARY:${icsEscape(h.name)}`,
+      `DESCRIPTION:${icsEscape(h.note ? `${h.note}\nIn Dranbleiben abhaken.` : 'In Dranbleiben abhaken.')}`,
+      'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${icsEscape(h.name)}`,
+      'TRIGGER:PT0M',
+      'END:VALARM',
+      'END:VEVENT',
+    );
+  }
+  lines.push('END:VCALENDAR');
+  return lines.map(icsFold).join('\r\n') + '\r\n';
+}

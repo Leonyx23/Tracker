@@ -12,7 +12,7 @@ Eine eigene, kostenlose Habit-Tracker-App, gebaut nach dem Vorbild von Apps wie 
 - **Serien, beste Serie, Quote, Kalender-Heatmap** pro Gewohnheit
 - **Statistik:** 7-/30-Tage-Quote, perfekte Tage in Folge, Wochenbalken, Ranking
 - **Ziele:** Challenges (7/21/30/66/75/90 Tage) und Serien-Abzeichen
-- **Erinnerungen** pro Gewohnheit (solange die App offen ist / im Hintergrund läuft)
+- **Erinnerungen** pro Gewohnheit: in der App (solange sie offen ist) und als **Kalender-Export** (Mehr → „In den Kalender übernehmen“) für zuverlässige Erinnerungen bei geschlossener App
 - Dunkel/Hell/System, 20 Symbole, 10 Farben, Backup als JSON (Export/Import), Archiv, Rückgängig
 - Unbegrenzt viele Gewohnheiten – nichts kostenpflichtig
 
@@ -37,7 +37,7 @@ Einen fertigen „xtool"-Skill gibt es in den verfügbaren Skills nicht. Gemeint
 | Haken | Mit Gratis-Apple-ID läuft die App nach **7 Tagen** ab und muss neu installiert werden; max. 3 solcher Apps gleichzeitig |
 | Voraussetzung | Eigener Rechner mit iPhone per USB, Download von Xcode.xip (~ mehrere GB) für das iOS-SDK; Apples Lizenz erlaubt das SDK offiziell nur auf Apple-Hardware |
 | Aufwand | App müsste in **Swift/SwiftUI** neu geschrieben werden – diese Web-App lässt sich nicht direkt damit bauen |
-| Gewinn | Echte native Features: Widgets, Apple Health, zuverlässige Erinnerungen |
+| Gewinn | Echte native Features: Widgets, Apple Health, Erinnerungen, die Erledigtes auslassen |
 
 **Fazit:** Für „kostenlos und dauerhaft auf dem iPhone" ist die PWA (Home-Bildschirm) der bessere Weg: kein Ablauf nach 7 Tagen, kein Mac, kein Neu-Signieren. xtool lohnt sich nur, wenn du später native Features (Widgets, Health) willst und das wöchentliche Neu-Installieren in Kauf nimmst.
 

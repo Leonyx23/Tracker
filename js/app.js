@@ -293,7 +293,8 @@ function renderMore() {
     <div class="menu"><div>${icon('moon')}<span class="grow">Design</span>
       <span class="seg">${[['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'System']].map(([v, l]) => `<button data-act="theme" data-v="${v}" aria-pressed="${th === v}">${l}</button>`).join('')}</span></div></div>
     <h2 class="group-title">Erinnerungen</h2>
-    <div class="menu"><button data-act="notify">${icon('bell')}<span class="grow">Benachrichtigungen ${state.settings.reminders ? 'an' : 'aus'}<br><small>Uhrzeit pro Gewohnheit im Bearbeiten-Dialog. Kommt, solange die App geöffnet ist oder im Hintergrund läuft.</small></span></button></div>
+    <div class="menu"><button data-act="notify">${icon('bell')}<span class="grow">Benachrichtigungen ${state.settings.reminders ? 'an' : 'aus'}<br><small>Nur solange die App geöffnet ist oder im Hintergrund läuft.</small></span></button>
+      <button data-act="ics">${icon('today')}<span class="grow">In den Kalender übernehmen<br><small>Zuverlässig, auch bei geschlossener App: ${habits().filter((h) => h.reminder).length} Gewohnheit(en) mit Uhrzeit. Nach Änderungen den alten Termin im Kalender löschen und neu übernehmen.</small></span></button></div>
     <h2 class="group-title">Daten</h2>
     <div class="menu">
       <button data-act="export">${icon('download')}<span class="grow">Backup exportieren<br><small>JSON-Datei, z. B. in iCloud Drive speichern</small></span></button>
@@ -424,7 +425,7 @@ function renderEditor(err = '') {
       ${state.groups.length ? `<div class="field"><label for="f-group">Gruppe</label><select id="f-group" class="input" name="group"><option value="">Keine</option>${state.groups.map((g) => `<option value="${g.id}" ${h.groupId === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>` : ''}
       <div class="field"><span class="lbl">Symbol</span><div class="iconpick">${HABIT_ICONS.map((n) => `<button type="button" data-act="ed-icon" data-v="${n}" aria-pressed="${h.icon === n}" aria-label="Symbol ${n}">${icon(n)}</button>`).join('')}</div></div>
       <div class="field"><span class="lbl">Farbe</span><div class="swatches">${COLORS.map((c) => `<button type="button" class="swatch" style="--c:${c}" data-act="ed-color" data-v="${c}" aria-pressed="${h.color === c}" aria-label="Farbe ${c}"></button>`).join('')}</div></div>
-      <div class="field"><label for="f-rem">Erinnerung (optional)</label><input id="f-rem" class="input" name="reminder" type="time" value="${esc(h.reminder || '')}"></div>
+      <div class="field"><label for="f-rem">Erinnerung (optional)</label><p class="hint">Für Erinnerungen bei geschlossener App: danach unter Mehr → „In den Kalender übernehmen".</p><input id="f-rem" class="input" name="reminder" type="time" value="${esc(h.reminder || '')}"></div>
       <div class="field"><label for="f-note">Notiz / Warum? (optional)</label><input id="f-note" class="input" name="note" maxlength="140" value="${esc(h.note || '')}" placeholder="Damit ich morgens wach bin"></div>
       ${h.id ? `<div class="row"><button type="button" class="btn ghost" data-act="archive">${icon('archive')} Archivieren</button><button type="button" class="btn danger" data-act="delete">${icon('trash')} Löschen</button></div>` : ''}
     </div></form>`;
@@ -652,6 +653,19 @@ const actions = {
   'g-del': (el) => { const g = state.groups.find((x) => x.id === el.dataset.id); if (!confirm(`Gruppe „${g.name}" löschen? Die Gewohnheiten bleiben erhalten.`)) return; state.groups = state.groups.filter((x) => x !== g); state.habits.forEach((h) => { if (h.groupId === g.id) h.groupId = null; }); commit(); },
   theme: (el) => { state.settings.theme = el.dataset.v; commit(); },
   notify: toggleNotify,
+  ics: () => {
+    const withTime = habits().filter((h) => h.reminder);
+    if (!withTime.length) return showToast('Erst bei einer Gewohnheit eine Erinnerungszeit eintragen');
+    const blob = new Blob([L.buildICS(habits(), today())], { type: 'text/calendar;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    // iPhone/iPad: ohne download-Attribut öffnet sich direkt „Zum Kalender hinzufügen"
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) a.download = 'dranbleiben-erinnerungen.ics';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    showToast(ios ? 'Im Fenster „Alle hinzufügen" tippen' : 'Kalenderdatei gespeichert – öffnen zum Importieren');
+  },
   unarchive: (el) => { habitById(el.dataset.id).archived = false; commit(); showToast('Wiederhergestellt'); },
   export: () => {
     const blob = new Blob([JSON.stringify({ ...state, timers: {}, notified: {} }, null, 2)], { type: 'application/json' });
