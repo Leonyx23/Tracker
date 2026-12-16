@@ -2,6 +2,8 @@
 
 Eine eigene, kostenlose Habit-Tracker-App, gebaut nach dem Vorbild von Apps wie „Grit" (Funktionen nachgebaut, keine Texte, Grafiken oder Code übernommen). Läuft als installierbare Web-App (PWA): offline, ohne Konto, alle Daten bleiben auf dem Gerät.
 
+**Live:** https://leonyx23.github.io/Tracker/ (GitHub Pages, Branch `gh-pages`)
+
 ## Funktionen
 - **Arten:** Ja/Nein, Zählen (Ziel + Einheit, z. B. 8 Gläser), Timer (Minuten, Start/Stopp, Auto-Abschluss), Checkliste (Schritte)
 - **Wiederholung:** täglich, bestimmte Wochentage, X-mal pro Woche, alle N Tage (ab letzter Erledigung)
