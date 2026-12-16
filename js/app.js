@@ -314,7 +314,8 @@ function renderMore() {
       ${archived.map((h) => `<button data-act="unarchive" data-id="${h.id}">${icon('archive')}<span class="grow">${esc(h.name)}<br><small>Archiviert – antippen zum Wiederherstellen</small></span></button>`).join('')}
       <button data-act="wipe" style="color:var(--danger)">${icon('trash')}<span class="grow">Alle Daten löschen</span></button></div>
     <h2 class="group-title">Als App installieren</h2>
-    <div class="menu"><div>${icon('phone')}<span class="grow"><small>iPhone: In Safari auf „Teilen" tippen → „Zum Home-Bildschirm". Danach startet Dranbleiben wie eine App, auch offline. Alle Daten bleiben nur auf deinem Gerät.</small></span></div></div>`;
+    <div class="menu"><div>${icon('phone')}<span class="grow"><small>iPhone: In Safari auf „Teilen" tippen → „Zum Home-Bildschirm". Danach startet Faden wie eine App, auch offline. Alle Daten bleiben nur auf deinem Gerät.</small></span></div></div>
+    <p class="about">${icon('faden')}<span><b>Faden</b> · Den Faden nicht verlieren</span></p>`;
 }
 
 /* ---------- Detail ---------- */
@@ -628,7 +629,7 @@ async function checkReminders() {
     save(state);
     const reg = await navigator.serviceWorker?.getRegistration();
     const opts = { body: `Zeit für „${h.name}"`, icon: 'icons/icon-192.png', tag: h.id };
-    if (reg) reg.showNotification('Dranbleiben', opts); else new Notification('Dranbleiben', opts);
+    if (reg) reg.showNotification('Faden', opts); else new Notification('Faden', opts);
   }
 }
 
@@ -712,7 +713,7 @@ const actions = {
     a.href = URL.createObjectURL(blob);
     // iPhone/iPad: ohne download-Attribut öffnet sich direkt „Zum Kalender hinzufügen"
     const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (!ios) a.download = 'dranbleiben-erinnerungen.ics';
+    if (!ios) a.download = 'faden-erinnerungen.ics';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     showToast(ios ? 'Im Fenster „Alle hinzufügen" tippen' : 'Kalenderdatei gespeichert – öffnen zum Importieren');
@@ -722,7 +723,7 @@ const actions = {
     const blob = new Blob([JSON.stringify({ ...state, timers: {}, notified: {} }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `dranbleiben-backup-${today()}.json`;
+    a.download = `faden-backup-${today()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   },

@@ -1,4 +1,5 @@
 // Speicherung lokal im Browser (localStorage). Kein Server, keine Konten.
+// Der Schlüssel behält den früheren App-Namen, damit vorhandene Daten erhalten bleiben.
 const KEY = 'dranbleiben.v1';
 
 export function emptyState() {

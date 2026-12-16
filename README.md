@@ -1,6 +1,6 @@
-# Dranbleiben – Gewohnheiten-Tracker
+# Faden – Gewohnheiten-Tracker
 
-Eine eigene, kostenlose Habit-Tracker-App, gebaut nach dem Vorbild von Apps wie „Grit" (Funktionen nachgebaut, keine Texte, Grafiken oder Code übernommen). Läuft als installierbare Web-App (PWA): offline, ohne Konto, alle Daten bleiben auf dem Gerät.
+Eine eigene, kostenlose Habit-Tracker-App, inspiriert von bekannten Habit-Trackern (nur Funktionen nachgebaut, keine Texte, Grafiken oder Code übernommen). Läuft als installierbare Web-App (PWA): offline, ohne Konto, alle Daten bleiben auf dem Gerät.
 
 **Live:** https://leonyx23.github.io/Tracker/ (GitHub Pages, Branch `gh-pages`)
 

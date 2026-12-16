@@ -274,3 +274,6 @@ textarea.input { padding: var(--space-3) var(--space-4); line-height: 1.5; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 .empty .btn { padding: 0 var(--space-4); }
+.about { display: flex; align-items: center; justify-content: center; gap: var(--space-2); color: var(--muted); font-size: 13px; margin: var(--space-6) 0 0; }
+.about svg.i { color: var(--primary); width: 24px; height: 24px; stroke-width: 2; }
+.about b { color: var(--text-2); }

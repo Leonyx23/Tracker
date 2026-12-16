@@ -233,7 +233,7 @@ export function icsRule(schedule = {}) {
 
 export function buildICS(habits, startKey, now = new Date()) {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dranbleiben//Gewohnheiten//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Dranbleiben'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Faden//Gewohnheiten//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Faden'];
   for (const h of habits) {
     if (h.archived || !/^\d{2}:\d{2}$/.test(h.reminder || '')) continue;
     const [hh, mm] = h.reminder.split(':');
@@ -244,13 +244,13 @@ export function buildICS(habits, startKey, now = new Date()) {
     const d = day.replace(/-/g, '');
     lines.push(
       'BEGIN:VEVENT',
-      `UID:${h.id}@dranbleiben`,
+      `UID:${h.id}@dranbleiben`, // alte Kennung bleibt, damit schon importierte Termine dieselbe ID haben
       `DTSTAMP:${stamp}`,
       `DTSTART:${d}T${hh}${mm}00`,
       'DURATION:PT5M',
       `RRULE:${icsRule(h.schedule)}`,
       `SUMMARY:${icsEscape(h.name)}`,
-      `DESCRIPTION:${icsEscape(h.note ? `${h.note}\nIn Dranbleiben abhaken.` : 'In Dranbleiben abhaken.')}`,
+      `DESCRIPTION:${icsEscape(h.note ? `${h.note}\nIn Faden abhaken.` : 'In Faden abhaken.')}`,
       'TRANSP:TRANSPARENT',
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
